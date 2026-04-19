@@ -5,11 +5,12 @@ Live terminal dashboard for Claude Pro, Cursor Pro, Copilot Pro, and OpenCode Go
 ## Quick Start
 
 ```bash
-npm install
-npx playwright install chromium
+npm install -g fdcdash
 fdcdash add
 fdcdash
 ```
+
+Data is stored in `~/.fdcdash/` (sessions, cache, subscriptions). Nothing is written to the install directory.
 
 ## Commands
 

@@ -10,10 +10,12 @@
  *   node dashboard.js --smoke-once — one render + short countdown tick test, then exit (no TTY hang)
  */
 
-import { existsSync, readFileSync, realpathSync, writeFileSync } from 'fs';
+import { existsSync, mkdirSync, readFileSync, realpathSync, writeFileSync } from 'fs';
+import os from 'os';
 import path from 'path';
 import readline from 'readline';
 import { fileURLToPath, pathToFileURL } from 'url';
+import { SUBSCRIPTIONS_FILE } from './lib/subscriptions.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 
@@ -35,8 +37,7 @@ function isDashboardPrimaryEntry() {
     return false;
   }
 }
-const CACHE_FILE = path.join(__dirname, 'cache.json');
-const SUBSCRIPTIONS_FILE = path.join(__dirname, 'subscriptions.json');
+const CACHE_FILE = path.join(os.homedir(), '.fdcdash', 'cache.json');
 
 const WATCH = process.argv.includes('--watch');
 const CACHED_ONLY = process.argv.includes('--cached');
@@ -298,6 +299,7 @@ function readCache() {
 
 function writeCache(data) {
   try {
+    mkdirSync(path.dirname(CACHE_FILE), { recursive: true });
     writeFileSync(CACHE_FILE, JSON.stringify(normalizeData(data), null, 2));
   } catch {
     // Cache writes are best-effort only.

@@ -1,12 +1,26 @@
 {
-  "name": "ai-dashboard",
+  "name": "fdcdash",
   "version": "0.2.0",
-  "description": "Live terminal dashboard for AI subscription usage",
+  "description": "Live terminal dashboard for AI coding subscription usage (Claude, Cursor, Copilot, OpenCode)",
   "type": "module",
+  "engines": {
+    "node": ">=18"
+  },
   "bin": {
     "fdcdash": "./dashboard-compact.js",
     "fdcdashfull": "./dashboard.js"
   },
+  "files": [
+    "add.js",
+    "remove.js",
+    "login.js",
+    "dashboard.js",
+    "dashboard-compact.js",
+    "cache.example.json",
+    "lib/",
+    "plugins/",
+    "scripts/"
+  ],
   "scripts": {
     "postinstall": "playwright install --with-deps chromium || true",
     "smoke:lifecycle": "node scripts/smoke-lifecycle.mjs"
