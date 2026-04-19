@@ -4,3 +4,5 @@ cache.json
 .env
 .claude/
 .fdcdash-login/
+docs/archive/
+subscriptions.json

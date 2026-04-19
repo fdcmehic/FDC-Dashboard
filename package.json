@@ -2,6 +2,13 @@
   "name": "fdcdash",
   "version": "0.2.0",
   "description": "Live terminal dashboard for AI coding subscription usage (Claude, Cursor, Copilot, OpenCode)",
+  "author": "FDC",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/fdcmehic/FDC-Dashboard.git"
+  },
+  "keywords": ["claude", "cursor", "copilot", "dashboard", "cli", "ai", "opencode-go"],
   "type": "module",
   "engines": {
     "node": ">=18"
@@ -11,6 +18,7 @@
     "fdcdashfull": "./dashboard.js"
   },
   "files": [
+    "LICENSE",
     "add.js",
     "remove.js",
     "login.js",
@@ -22,7 +30,7 @@
     "scripts/"
   ],
   "scripts": {
-    "postinstall": "playwright install --with-deps chromium || true",
+    "postinstall": "playwright install chromium || true",
     "smoke:lifecycle": "node scripts/smoke-lifecycle.mjs"
   },
   "dependencies": {
