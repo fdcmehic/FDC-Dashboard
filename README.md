@@ -50,9 +50,11 @@ fdcdash login <id>
 
 For example: `fdcdash login opencode-go`
 
-## Chrome Notes
+## Browser Notes
 
-Set `CHROME_PATH` if Chrome is in a non-standard location:
+FDCDash auto-detects Chrome, Edge, and Brave (in that order). If none are found it falls back to Playwright's bundled Chromium.
+
+Set `CHROME_PATH` to use a specific browser or a non-standard install location:
 
 ```bash
 CHROME_PATH="/path/to/chrome" fdcdash login <id>
