@@ -1,0 +1,19 @@
+{
+  "name": "ai-dashboard",
+  "version": "0.2.0",
+  "description": "Live terminal dashboard for AI subscription usage",
+  "type": "module",
+  "bin": {
+    "fdcdash": "./dashboard-compact.js",
+    "fdcdashfull": "./dashboard.js"
+  },
+  "scripts": {
+    "postinstall": "playwright install --with-deps chromium || true",
+    "smoke:lifecycle": "node scripts/smoke-lifecycle.mjs"
+  },
+  "dependencies": {
+    "playwright": "^1.44.0",
+    "playwright-extra": "^4.3.6",
+    "puppeteer-extra-plugin-stealth": "^2.11.2"
+  }
+}

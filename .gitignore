@@ -1,0 +1,6 @@
+node_modules/
+sessions/
+cache.json
+.env
+.claude/
+.fdcdash-login/
