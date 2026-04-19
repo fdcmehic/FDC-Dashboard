@@ -1,6 +1,16 @@
 # FDCDash — AI Subscription Dashboard
 
+[![npm version](https://img.shields.io/npm/v/fdcdashboard.svg)](https://www.npmjs.com/package/fdcdashboard)
+[![license](https://img.shields.io/npm/l/fdcdashboard.svg)](LICENSE)
+
 Live terminal dashboard for Claude Pro, Cursor Pro, Copilot Pro, and OpenCode Go usage.
+
+**Package:** [`fdcdashboard`](https://www.npmjs.com/package/fdcdashboard) on npm · **Source:** [github.com/fdcmehic/FDC-Dashboard](https://github.com/fdcmehic/FDC-Dashboard)
+
+## Requirements
+
+- **Node.js** 18+
+- **Chromium** for Playwright — installed automatically on `npm install` via the `postinstall` script (`playwright install chromium`). If that step fails, run `npx playwright install chromium` once.
 
 ## Quick Start
 
@@ -12,7 +22,13 @@ fdcdash add
 fdcdash
 ```
 
-Data is stored in `~/.fdcdash/` (sessions, cache, subscriptions). Nothing is written to the install directory.
+Runtime data lives under **`~/.fdcdash/`** (or `%USERPROFILE%\.fdcdash\` on Windows): `sessions/`, `cache.json`, `subscriptions.json`, and login helper state. Nothing is written under the npm global install directory.
+
+## Example (terminal)
+
+**Compact** view (`fdcdash`): four subscriptions (Cursor Pro, Copilot Pro, OpenCode Go, Claude Pro) plus **Pace Preview** (usage vs cycle elapsed). `fdcdashfull` adds per-model tables.
+
+![Usage Dashboard Compact — subscription bars and Pace Preview](docs/dashboard-compact.png)
 
 ## Commands
 
@@ -65,31 +81,29 @@ CHROME_PATH="/path/to/chrome" fdcdash login <id>
 
 ## How It Works
 
-- Plugins live in `plugins/` directory
-- Active subscriptions are listed in `subscriptions.json`
-- Each plugin owns its own `scrape()`, `render()`, and `paceRows()` methods
-- The dashboard loads plugins dynamically and scrapes them in parallel
-- Session state is saved in `sessions/`
+- Plugins ship in the package under `plugins/` (Claude, Cursor, Copilot, OpenCode Go).
+- Active subscriptions are stored in **`~/.fdcdash/subscriptions.json`** (managed via `fdcdash add` / `remove`).
+- Each plugin implements `scrape()`, `render()`, and `paceRows()`; the dashboard loads them dynamically and scrapes in parallel.
+- Session cookies live under **`~/.fdcdash/sessions/`** (Playwright storage state).
 
-## Files
+## Uninstall
+
+```bash
+npm uninstall -g fdcdashboard
+```
+
+You can delete `~/.fdcdash/` manually if you want to remove local data.
+
+## Repository layout (this repo)
 
 ```
-fdcdash/
-├── dashboard.js           # Full dashboard entry point
-├── dashboard-compact.js  # Default entry with --no-models
-├── add.js                # Add subscription flow
-├── remove.js            # Remove subscription flow
-├── lib/
-│   ├── browser.js      # Shared Playwright helpers
-│   ├── login-flow.js    # Login orchestration
-│   ├── subscriptions.js
-│   └── plugin-catalog.js
-├── plugins/             # Subscription plugins
-│   ├── claude-pro.js
-│   ├── cursor-pro.js
-│   ├── copilot-pro.js
-│   └── opencode-go.js
-├── sessions/            # Browser session state
-├── subscriptions.json   # Active plugin list
+├── dashboard.js            # fdcdashfull entry
+├── dashboard-compact.js    # fdcdash router + compact dashboard
+├── add.js / remove.js / login.js
+├── lib/                    # browser, login-flow, subscriptions, plugin-catalog
+├── plugins/                # claude-pro, cursor-pro, copilot-pro, opencode-go
+├── scripts/smoke-lifecycle.mjs
 └── package.json
 ```
+
+Clone from GitHub to develop; install from npm for normal use.

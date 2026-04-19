@@ -326,3 +326,13 @@
 - Deviations: none
 - Files: `lib/login-flow.js`, `docs/implementation-log.md`
 - Next: none
+
+---
+
+## LOG-030 — 2026-04-19 — npm `fdcdashboard`, Windows `fdcdashfull`, Pace gaps, GitHub remote
+- Task: Distribution + polish (post-v2)
+- Status: Done
+- Done: **Registry name:** unscoped `fdcdash` rejected (too similar to `docdash`); scoped `@fdcmehic/fdcdash` not used; shipped as **`fdcdashboard@0.2.0`** on npm. **README:** `npm install -g fdcdashboard`; global commands still `fdcdash` / `fdcdashfull`. **`dashboard.js`:** `isDashboardPrimaryEntry()` now uses `realpathSync` + case-insensitive match on Windows so **`fdcdashfull` does not exit silently** when argv path casing/symlinks differ from `import.meta.url`. **Pace Preview:** `{ spacer: true }` rows now emit a **blank line** between subscription groups (`renderPaceRows`). **Git:** `origin` → `https://github.com/fdcmehic/FDC-Dashboard.git`, `main` → `origin/main`.
+- Deviations: npm no longer enrolls new TOTP apps (registry policy); publishing relied on existing 2FA / recovery / browser flows.
+- Files: `package.json`, `package-lock.json`, `README.md`, `dashboard.js`, `docs/implementation-log.md`
+- Next: none
