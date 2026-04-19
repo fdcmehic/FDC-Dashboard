@@ -4,8 +4,10 @@ Live terminal dashboard for Claude Pro, Cursor Pro, Copilot Pro, and OpenCode Go
 
 ## Quick Start
 
+Install the **`fdcdashboard`** package from npm. Global commands remain **`fdcdash`** and **`fdcdashfull`**.
+
 ```bash
-npm install -g fdcdash
+npm install -g fdcdashboard
 fdcdash add
 fdcdash
 ```

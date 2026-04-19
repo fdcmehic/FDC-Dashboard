@@ -1,21 +1,29 @@
 {
-  "name": "fdcdash",
+  "name": "fdcdashboard",
   "version": "0.2.0",
   "description": "Live terminal dashboard for AI coding subscription usage (Claude, Cursor, Copilot, OpenCode)",
   "author": "FDC",
   "license": "MIT",
   "repository": {
     "type": "git",
-    "url": "https://github.com/fdcmehic/FDC-Dashboard.git"
+    "url": "git+https://github.com/fdcmehic/FDC-Dashboard.git"
   },
-  "keywords": ["claude", "cursor", "copilot", "dashboard", "cli", "ai", "opencode-go"],
+  "keywords": [
+    "claude",
+    "cursor",
+    "copilot",
+    "dashboard",
+    "cli",
+    "ai",
+    "opencode-go"
+  ],
   "type": "module",
   "engines": {
     "node": ">=18"
   },
   "bin": {
-    "fdcdash": "./dashboard-compact.js",
-    "fdcdashfull": "./dashboard.js"
+    "fdcdash": "dashboard-compact.js",
+    "fdcdashfull": "dashboard.js"
   },
   "files": [
     "LICENSE",
