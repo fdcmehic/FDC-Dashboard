@@ -3,7 +3,7 @@
   "version": "0.2.0",
   "description": "Live terminal dashboard for AI coding subscription usage (Claude, Cursor, Copilot, OpenCode)",
   "author": "FDC",
-  "license": "MIT",
+  "license": "UNLICENSED",
   "repository": {
     "type": "git",
     "url": "git+https://github.com/fdcmehic/FDC-Dashboard.git"
@@ -26,7 +26,6 @@
     "fdcdashfull": "dashboard.js"
   },
   "files": [
-    "LICENSE",
     "add.js",
     "remove.js",
     "login.js",

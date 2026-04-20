@@ -1,7 +1,6 @@
 # FDCDash — AI Subscription Dashboard
 
 [![npm version](https://img.shields.io/npm/v/fdcdashboard.svg)](https://www.npmjs.com/package/fdcdashboard)
-[![license](https://img.shields.io/npm/l/fdcdashboard.svg)](LICENSE)
 
 Live terminal dashboard for Claude Pro, Cursor Pro, Copilot Pro, and OpenCode Go usage.
 
