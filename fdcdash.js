@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * fdcdash — subcommand router; default command runs the compact dashboard (injects --no-models).
+ * fdcdash — CLI entry: subcommands + Pace Preview dashboard.
  */
 import path from 'path';
 import { fileURLToPath } from 'url';
@@ -9,9 +9,9 @@ import { readSubscriptionIds } from './lib/subscriptions.js';
 import { runAdd } from './add.js';
 import { runRemove } from './remove.js';
 import { runLoginForActiveSubscription } from './lib/login-flow.js';
+import { runDashboard } from './dashboard.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
-
 const SUBCOMMANDS = new Set(['supported', 'list', 'add', 'remove', 'login']);
 
 const args = process.argv.slice(2);
@@ -41,8 +41,8 @@ if (first && !first.startsWith('-')) {
         console.log('    (none — run fdcdash add)\n');
       } else {
         for (const id of ids) {
-          const name = byId.get(id)?.name || '(unknown plugin)';
-          console.log(`    ${id.padEnd(16)} ${name}`);
+          const label = byId.get(id)?.name || '(unknown plugin)';
+          console.log(`    ${id.padEnd(16)} ${label}`);
         }
         console.log('');
       }
@@ -60,6 +60,4 @@ if (first && !first.startsWith('-')) {
   process.exit(0);
 }
 
-process.argv.push('--no-models');
-const { runDashboard } = await import('./dashboard.js');
 await runDashboard();

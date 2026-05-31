@@ -1,4 +1,4 @@
-/**
+﻿/**
  * Plugin contract for FDCDash v2.
  *
  * Every plugin module in `plugins/` exports a default object with this shape:
@@ -112,7 +112,7 @@ export default {
   },
   render(data = {}, options = {}) {
     const {
-      helpers: { A, bar, pctColor, hr, fmtMins, NEUTRAL_BAR_COLOR },
+      helpers: { A, bar, pctColor, hr, fmtMins, formatCountdownFromDate, parseWeekdayReset, NEUTRAL_BAR_COLOR },
     } = options;
     const cl = {
       session_pct: 0,
@@ -138,11 +138,15 @@ export default {
         `  ${sc}${A.bold}${String(cl.session_pct).padStart(3)}%${A.reset}`,
         `  ${A.dim}${A.gray}${cl.session_pct === 0 && !cl.session_resets_min ? 'starts when a message is sent' : 'resets in ' + fmtMins(cl.session_resets_min)}${A.reset}`
       );
-      const weeklyReset = cl.weekly_resets_min
-        ? `resets in ${fmtMins(cl.weekly_resets_min)}`
-        : cl.weekly_resets_str
-          ? `resets ${cl.weekly_resets_str}`
-          : 'resets in —';
+      let weeklyEnd = null;
+      if (cl.weekly_resets_min > 0) {
+        weeklyEnd = new Date(Date.now() + cl.weekly_resets_min * 60000);
+      } else if (cl.weekly_resets_str) {
+        weeklyEnd = parseWeekdayReset(cl.weekly_resets_str);
+      }
+      const weeklyReset = weeklyEnd
+        ? formatCountdownFromDate(weeklyEnd, 'compact')
+        : 'resets in —';
       push(
         `  ${A.gray}Weekly  ${A.reset}`,
         bar(cl.weekly_pct, NEUTRAL_BAR_COLOR),
@@ -155,7 +159,7 @@ export default {
   },
   paceRows(data = {}, options = {}) {
     const {
-      helpers: { parseWeekdayReset, cycleElapsedPct },
+      helpers: { parseWeekdayReset, cycleElapsedPct, formatResetValue },
     } = options;
     const cl = {
       session_pct: 0,
@@ -177,6 +181,7 @@ export default {
       usedPct: cl.session_pct || 0,
       elapsedPct: cycleElapsedPct(sessionStart, sessionEnd) ?? 0,
       barWidth: 24,
+      resetText: formatResetValue(sessionEnd),
       primary: false,
     }];
 
@@ -194,6 +199,7 @@ export default {
         usedPct: cl.weekly_pct || 0,
         elapsedPct: weeklyElapsedPct,
         barWidth: 24,
+        resetText: formatResetValue(weeklyEnd),
         primary: true,
       });
     }

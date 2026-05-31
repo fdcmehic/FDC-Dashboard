@@ -22,15 +22,14 @@
     "node": ">=18"
   },
   "bin": {
-    "fdcdash": "dashboard-compact.js",
-    "fdcdashfull": "dashboard.js"
+    "fdcdash": "fdcdash.js"
   },
   "files": [
     "add.js",
     "remove.js",
     "login.js",
     "dashboard.js",
-    "dashboard-compact.js",
+    "fdcdash.js",
     "cache.example.json",
     "lib/",
     "plugins/",

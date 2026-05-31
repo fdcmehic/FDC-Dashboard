@@ -18,7 +18,7 @@ const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 const NODE = process.execPath;
 const SUB = join(ROOT, 'subscriptions.json');
 const SESSION = join(ROOT, 'sessions', 'claude-pro.json');
-const COMPACT = join(ROOT, 'dashboard-compact.js');
+const CLI = join(ROOT, 'fdcdash.js');
 
 let hadSub = false;
 let prevSub = '';
@@ -57,7 +57,7 @@ backup();
 try {
   // 1) Empty subscriptions → onboarding hint
   writeFileSync(SUB, '[]\n', 'utf8');
-  const outEmpty = execFileSync(NODE, [COMPACT], {
+  const outEmpty = execFileSync(NODE, [CLI], {
     cwd: ROOT,
     encoding: 'utf8',
     stdio: 'pipe',
@@ -71,7 +71,7 @@ try {
   // 2) Claude only → smoke-once (live scrape)
   writeFileSync(SUB, '[{"id":"claude-pro"}]\n', 'utf8');
   // Live scrape (not --cached) so session/error messages match current code paths.
-  const dashArgs = [join(ROOT, 'dashboard.js'), '--no-models', '--smoke-once'];
+  const dashArgs = [CLI, '--smoke-once'];
   execFileSync(NODE, dashArgs, {
     cwd: ROOT,
     stdio: 'inherit',
@@ -79,7 +79,7 @@ try {
   });
 
   // 3) Remove claude-pro
-  execFileSync(NODE, [COMPACT, 'remove', 'claude-pro'], {
+  execFileSync(NODE, [CLI, 'remove', 'claude-pro'], {
     cwd: ROOT,
     stdio: 'inherit',
     env: process.env,

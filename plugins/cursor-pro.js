@@ -294,27 +294,37 @@ export default {
   },
   paceRows(data = {}, options = {}) {
     const {
-      helpers: { parseDashboardDate, addMonthsClamped, cycleElapsedPct },
+      helpers: { parseResetDateLoose, parseDashboardDate, addMonthsClamped, cycleElapsedPct, formatResetValue },
     } = options;
     const cu = {
-      total_pct: 0,
+      auto_composer_pct: 0,
+      api_pct: 0,
       resets_date: '—',
       ...data,
     };
 
     if (cu.error) return [];
 
-    const end = parseDashboardDate(cu.resets_date);
+    const hasUsage = (cu.auto_composer_pct || 0) > 0 || (cu.api_pct || 0) > 0;
+    const parseReset = parseResetDateLoose || parseDashboardDate;
+    const end = parseReset(cu.resets_date);
     const start = end ? addMonthsClamped(end, -1) : null;
-    const elapsedPct = cycleElapsedPct(start, end);
-    if (elapsedPct === null) return [];
+    let elapsedPct = cycleElapsedPct(start, end);
+    let resetText = end ? formatResetValue(end) : '';
 
-    return [{
-      label: 'Cursor',
-      usedPct: cu.total_pct || 0,
-      elapsedPct,
-      barWidth: 24,
-      primary: true,
-    }];
+    if (elapsedPct === null) {
+      if (!hasUsage) return [];
+      elapsedPct = 0;
+      if (!resetText && cu.resets_date && cu.resets_date !== '—') {
+        resetText = String(cu.resets_date).slice(0, 14);
+      }
+    }
+
+    const base = { elapsedPct, barWidth: 24, resetText, primary: true };
+
+    return [
+      { label: 'Cursor A', usedPct: cu.auto_composer_pct || 0, ...base },
+      { label: 'Cursor API', usedPct: cu.api_pct || 0, ...base },
+    ];
   },
 };

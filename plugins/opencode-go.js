@@ -198,7 +198,7 @@ export default {
   },
   paceRows(data = {}, options = {}) {
     const {
-      helpers: { addMonthsClamped, cycleElapsedPct },
+      helpers: { addMonthsClamped, cycleElapsedPct, formatResetValue },
     } = options;
     const go = {
       rolling_pct: 0,
@@ -219,11 +219,12 @@ export default {
     const rollingElapsedPct = cycleElapsedPct(rollingStart, rollingEnd);
     if (rollingElapsedPct !== null) {
       rows.push({
-        label: 'Go 5h',
+        label: 'OC Go 5h',
         usedPct: go.rolling_pct || 0,
         elapsedPct: rollingElapsedPct,
         barWidth: 24,
-        primary: true,
+        resetText: formatResetValue(rollingEnd),
+        primary: false,
       });
     }
 
@@ -232,10 +233,11 @@ export default {
     const weeklyElapsedPct = cycleElapsedPct(weeklyStart, weeklyEnd);
     if (weeklyElapsedPct !== null) {
       rows.push({
-        label: 'Go W',
+        label: 'OC Go W',
         usedPct: go.weekly_pct || 0,
         elapsedPct: weeklyElapsedPct,
         barWidth: 24,
+        resetText: formatResetValue(weeklyEnd),
         primary: true,
       });
     }
@@ -245,10 +247,11 @@ export default {
     const monthlyElapsedPct = cycleElapsedPct(monthlyStart, monthlyEnd);
     if (monthlyElapsedPct !== null) {
       rows.push({
-        label: 'Go M',
+        label: 'OC Go M',
         usedPct: go.monthly_pct || 0,
         elapsedPct: monthlyElapsedPct,
         barWidth: 24,
+        resetText: formatResetValue(monthlyEnd),
         primary: true,
       });
     }

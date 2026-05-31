@@ -2,7 +2,7 @@
 
 [![npm version](https://img.shields.io/npm/v/fdcdashboard.svg)](https://www.npmjs.com/package/fdcdashboard)
 
-Live terminal dashboard for Claude Pro, Cursor Pro, Copilot Pro, and OpenCode Go usage.
+Live terminal dashboard for Claude Pro, Cursor Pro, Copilot Pro, Codex Plus, and OpenCode Go usage.
 
 **Package:** [`fdcdashboard`](https://www.npmjs.com/package/fdcdashboard) on npm · **Source:** [github.com/fdcmehic/FDC-Dashboard](https://github.com/fdcmehic/FDC-Dashboard)
 
@@ -13,7 +13,7 @@ Live terminal dashboard for Claude Pro, Cursor Pro, Copilot Pro, and OpenCode Go
 
 ## Quick Start
 
-Install the **`fdcdashboard`** package from npm. Global commands remain **`fdcdash`** and **`fdcdashfull`**.
+Install the **`fdcdashboard`** package from npm. The global command is **`fdcdash`**.
 
 ```bash
 npm install -g fdcdashboard
@@ -25,16 +25,15 @@ Runtime data lives under **`~/.fdcdash/`** (or `%USERPROFILE%\.fdcdash\` on Wind
 
 ## Example (terminal)
 
-**Compact** view (`fdcdash`): four subscriptions (Cursor Pro, Copilot Pro, OpenCode Go, Claude Pro) plus **Pace Preview** (usage vs cycle elapsed). `fdcdashfull` adds per-model tables.
+`fdcdash` shows **Pace Preview** — usage % vs billing-cycle elapsed for each active subscription (Claude, Codex, Cursor Auto/API, Copilot, OpenCode Go, plus an Overall row).
 
-![Usage Dashboard Compact — subscription bars and Pace Preview](docs/dashboard-compact.png)
+![Usage Dashboard — Pace Preview](docs/dashboard-compact.png)
 
 ## Commands
 
 | Command | Description |
 |---------|-------------|
-| `fdcdash` | Show active subscriptions in compact mode |
-| `fdcdashfull` | Show full view with per-model details |
+| `fdcdash` | Show Pace Preview for active subscriptions |
 | `fdcdash supported` | List available subscription plugins |
 | `fdcdash list` | Show active subscriptions |
 | `fdcdash add` | Add a subscription to the dashboard |
@@ -43,9 +42,16 @@ Runtime data lives under **`~/.fdcdash/`** (or `%USERPROFILE%\.fdcdash\` on Wind
 | `fdcdash --service <id>` | Show only one subscription |
 | `fdcdash --watch` | Auto-refresh every 10 minutes |
 
+## Supported subscriptions
+
+- `claude-pro` - Claude Pro
+- `cursor-pro` - Cursor Pro
+- `copilot-pro` - Copilot Pro
+- `codex-plus` - Codex Plus
+- `opencode-go` - OpenCode Go
+
 ## Options
 
-- `--no-models` — Hide per-model token tables
 - `--cached` — Show last scrape without live fetch
 - `--watch` — Auto-refresh every 10 minutes
 - `--service <id>` — Filter to one subscription
@@ -56,7 +62,7 @@ Runtime data lives under **`~/.fdcdash/`** (or `%USERPROFILE%\.fdcdash\` on Wind
 fdcdash add
 ```
 
-Select a subscription from the catalog. For plugins requiring manual browser login (like OpenCode Go), a Chrome window opens for you to sign in.
+Select a subscription from the catalog. For plugins requiring manual browser login (like OpenCode Go), a Chrome window opens for you to sign in. Codex Plus uses the Codex usage dashboard at `https://chatgpt.com/codex/settings/usage`.
 
 ## If a session expires
 
@@ -80,9 +86,9 @@ CHROME_PATH="/path/to/chrome" fdcdash login <id>
 
 ## How It Works
 
-- Plugins ship in the package under `plugins/` (Claude, Cursor, Copilot, OpenCode Go).
+- Plugins ship in the package under `plugins/` (Claude, Cursor, Copilot, Codex Plus, OpenCode Go).
 - Active subscriptions are stored in **`~/.fdcdash/subscriptions.json`** (managed via `fdcdash add` / `remove`).
-- Each plugin implements `scrape()`, `render()`, and `paceRows()`; the dashboard loads them dynamically and scrapes in parallel.
+- Each plugin implements `scrape()` and `paceRows()`; the dashboard loads them dynamically and scrapes in parallel.
 - Session cookies live under **`~/.fdcdash/sessions/`** (Playwright storage state).
 
 ## Uninstall
@@ -96,11 +102,11 @@ You can delete `~/.fdcdash/` manually if you want to remove local data.
 ## Repository layout (this repo)
 
 ```
-├── dashboard.js            # fdcdashfull entry
-├── dashboard-compact.js    # fdcdash router + compact dashboard
+├── fdcdash.js              # fdcdash CLI entry (subcommands + dashboard)
+├── dashboard.js            # Pace Preview dashboard core
 ├── add.js / remove.js / login.js
 ├── lib/                    # browser, login-flow, subscriptions, plugin-catalog
-├── plugins/                # claude-pro, cursor-pro, copilot-pro, opencode-go
+├── plugins/                # claude-pro, cursor-pro, copilot-pro, codex-plus, opencode-go
 ├── scripts/smoke-lifecycle.mjs
 └── package.json
 ```

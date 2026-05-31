@@ -185,7 +185,7 @@ export default {
   },
   paceRows(data = {}, options = {}) {
     const {
-      helpers: { parseDashboardDate, parseBillingStart, cycleElapsedPct },
+      helpers: { parseDashboardDate, parseBillingStart, cycleElapsedPct, formatResetValue },
     } = options;
     const co = {
       included_used: 0,
@@ -210,6 +210,7 @@ export default {
       usedPct,
       elapsedPct,
       barWidth: 24,
+      resetText: formatResetValue(end),
       primary: true,
     }];
   },

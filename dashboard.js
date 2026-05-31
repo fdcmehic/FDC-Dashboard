@@ -5,12 +5,13 @@
  * Scrapes active plugins and renders live in terminal.
  *
  * Usage:
- *   node dashboard.js            — scrape once and show (interactive: r / q)
- *   node dashboard.js --watch    — auto-refresh every 10 min
- *   node dashboard.js --smoke-once — one render + short countdown tick test, then exit (no TTY hang)
+ *   fdcdash                      — Pace Preview (interactive: r / q)
+ *   fdcdash supported|list|add|remove|login — subcommands
+ *   fdcdash --watch              — auto-refresh every 10 min
+ *   fdcdash --smoke-once         — one render then exit (CI / smoke)
  */
 
-import { existsSync, mkdirSync, readFileSync, realpathSync, writeFileSync } from 'fs';
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'fs';
 import os from 'os';
 import path from 'path';
 import readline from 'readline';
@@ -18,32 +19,13 @@ import { fileURLToPath, pathToFileURL } from 'url';
 import { SUBSCRIPTIONS_FILE } from './lib/subscriptions.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
-
-/**
- * True when this file is the process entry (e.g. `fdcdashfull` / `node dashboard.js`).
- * String compare on `path.resolve` alone fails on Windows (casing, symlinks, npm `.cmd` shims).
- */
-function isDashboardPrimaryEntry() {
-  const entry = process.argv[1];
-  if (!entry) return false;
-  try {
-    const fromArgv = realpathSync(path.resolve(entry));
-    const fromThis = realpathSync(fileURLToPath(import.meta.url));
-    if (process.platform === 'win32') {
-      return fromArgv.toLowerCase() === fromThis.toLowerCase();
-    }
-    return fromArgv === fromThis;
-  } catch {
-    return false;
-  }
-}
 const CACHE_FILE = path.join(os.homedir(), '.fdcdash', 'cache.json');
 
 const WATCH = process.argv.includes('--watch');
 const CACHED_ONLY = process.argv.includes('--cached');
-const NO_MODELS = process.argv.includes('--no-models');
 const SMOKE_ONCE = process.argv.includes('--smoke-once');
 const WATCH_INTERVAL_MS = 10 * 60 * 1000; // 10 minutes
+const PACE_BAR_SCALE = 0.7;
 
 // ─── ANSI helpers ─────────────────────────────────────────────────────────────
 const A = {
@@ -104,10 +86,15 @@ function fmtCountdown(ms) {
 function parseDashboardDate(dateStr, defaultYear = new Date().getFullYear(), rollForwardIfPast = !/\d{4}/.test(dateStr || '')) {
   if (!dateStr || dateStr === '—') return null;
   const hasYear = /\d{4}/.test(dateStr);
-  const str = hasYear ? dateStr : `${dateStr}, ${defaultYear}`;
+  const normalized = String(dateStr)
+    .replace(/\b(\d+)(st|nd|rd|th)\b/gi, '$1')
+    .replace(/\s+/g, ' ')
+    .trim();
+  const str = hasYear ? normalized : `${normalized}, ${defaultYear}`;
   const d = new Date(str);
   if (isNaN(d)) return null;
-  d.setHours(0, 0, 0, 0);
+  const hasTime = /\d{1,2}:\d{2}\s*(?:AM|PM)?/i.test(normalized);
+  if (!hasTime) d.setHours(0, 0, 0, 0);
 
   if (!hasYear && rollForwardIfPast) {
     const today = new Date();
@@ -116,6 +103,45 @@ function parseDashboardDate(dateStr, defaultYear = new Date().getFullYear(), rol
   }
 
   return d;
+}
+
+/** Tries parseDashboardDate plus common billing reset formats (e.g. "20 May 2026"). */
+function parseResetDateLoose(dateStr, defaultYear = new Date().getFullYear()) {
+  const direct = parseDashboardDate(dateStr, defaultYear);
+  if (direct) return direct;
+
+  if (!dateStr || dateStr === '—') return null;
+
+  const normalized = String(dateStr)
+    .replace(/\b(\d+)(st|nd|rd|th)\b/gi, '$1')
+    .replace(/\s+at\s+/i, ' ')
+    .replace(/\s+/g, ' ')
+    .trim();
+
+  const iso = normalized.match(/^(\d{4})-(\d{1,2})-(\d{1,2})$/);
+  if (iso) {
+    const d = new Date(+iso[1], +iso[2] - 1, +iso[3]);
+    if (!isNaN(d.getTime())) return d;
+  }
+
+  const hasYear = /\d{4}/.test(normalized);
+  const roll = !hasYear;
+
+  const dmy = normalized.match(/^(\d{1,2})\s+([A-Za-z]{3,9})(?:\s+(\d{4}))?$/i);
+  if (dmy) {
+    const str = hasYear ? `${dmy[2]} ${dmy[1]}, ${dmy[3]}` : `${dmy[2]} ${dmy[1]}, ${defaultYear}`;
+    const d = parseDashboardDate(str, defaultYear, roll);
+    if (d) return d;
+  }
+
+  const mdy = normalized.match(/^([A-Za-z]{3,9})\s+(\d{1,2})(?:,?\s+(\d{4}))?$/i);
+  if (mdy) {
+    const str = hasYear ? `${mdy[1]} ${mdy[2]}, ${mdy[3]}` : `${mdy[1]} ${mdy[2]}, ${defaultYear}`;
+    const d = parseDashboardDate(str, defaultYear, roll);
+    if (d) return d;
+  }
+
+  return null;
 }
 
 function parseWeekdayReset(dateStr) {
@@ -166,6 +192,55 @@ function addMonthsClamped(date, months) {
   return d;
 }
 
+function formatCountdownFromDate(targetDate, mode = 'days') {
+  if (!targetDate || Number.isNaN(targetDate.getTime())) return '';
+
+  const diffMins = Math.ceil((targetDate.getTime() - Date.now()) / 60000);
+  if (diffMins <= 0) return 'resets now';
+
+  const pluralize = (value, unit) => `${value} ${unit}${value === 1 ? '' : 's'}`;
+
+  if (mode === 'hours') {
+    if (diffMins >= 60) return `resets in ${pluralize(Math.ceil(diffMins / 60), 'hour')}`;
+    return `resets in ${pluralize(diffMins, 'minute')}`;
+  }
+
+  if (mode === 'detailed') {
+    const hours = Math.floor(diffMins / 60);
+    const mins = diffMins % 60;
+    if (hours <= 0) return `resets in ${pluralize(diffMins, 'minute')}`;
+    if (mins <= 0) return `resets in ${pluralize(hours, 'hour')}`;
+    return `resets in ${pluralize(hours, 'hour')} ${pluralize(mins, 'minute')}`;
+  }
+
+  if (mode === 'compact') {
+    const days = Math.floor(diffMins / (24 * 60));
+    const hours = Math.floor((diffMins % (24 * 60)) / 60);
+    const mins = diffMins % 60;
+
+    if (days > 0) {
+      if (hours > 0) return `resets in ${days}d ${hours}h`;
+      return `resets in ${days}d`;
+    }
+    if (hours > 0) {
+      if (mins > 0) return `resets in ${hours}h ${mins}m`;
+      return `resets in ${hours}h`;
+    }
+    return `resets in ${mins}m`;
+  }
+
+  if (diffMins >= 24 * 60) return `resets in ${pluralize(Math.ceil(diffMins / (24 * 60)), 'day')}`;
+  if (diffMins >= 60) return `resets in ${pluralize(Math.ceil(diffMins / 60), 'hour')}`;
+  return `resets in ${pluralize(diffMins, 'minute')}`;
+}
+
+function formatResetValue(targetDate, mode = 'compact') {
+  const text = formatCountdownFromDate(targetDate, mode);
+  if (!text) return '';
+  if (text === 'resets now') return 'now';
+  return text.replace(/^resets in\s+/, '');
+}
+
 function cycleElapsedPct(startDate, endDate) {
   if (!startDate || !endDate || endDate <= startDate) return null;
   const now = new Date();
@@ -204,7 +279,10 @@ const helpers = {
   hr,
   fmtMins,
   daysUntilStr,
+  formatCountdownFromDate,
+  formatResetValue,
   parseDashboardDate,
+  parseResetDateLoose,
   parseWeekdayReset,
   addMonthsClamped,
   cycleElapsedPct,
@@ -311,9 +389,15 @@ function buildPacePreviewRows(data, visiblePlugins) {
   const primaryRows = [];
 
   for (const plugin of visiblePlugins) {
-    const pluginRows = plugin.paceRows?.(data[plugin.id], { helpers }) || [];
+    const raw = data[plugin.id] || {};
+    const scrapeError = raw.error;
+    const paceInput = scrapeError ? { ...raw, error: undefined } : raw;
+    const pluginRows = plugin.paceRows?.(paceInput, { helpers }) || [];
     if (pluginRows.length === 0) continue;
     if (rows.length > 0 && !rows[rows.length - 1]?.spacer) rows.push({ spacer: true });
+    if (scrapeError) {
+      for (const row of pluginRows) row.staleError = scrapeError;
+    }
     rows.push(...pluginRows);
     primaryRows.push(...pluginRows.filter(row => row.primary));
   }
@@ -343,12 +427,17 @@ function renderPaceRows(push, rows) {
     }
     const delta = row.usedPct - row.elapsedPct;
     const color = paceColor(delta);
-    const label = paceLabel(delta);
+    const deltaLabel = (delta > 0 ? `+${Math.round(delta)}%` : `${Math.round(delta)}%`).padStart(4);
+    const resetText = row.resetText ? `  ${A.dim}${A.gray}${row.resetText}${A.reset}` : '';
+    const staleText = row.staleError
+      ? `  ${A.yellow}! stale${A.reset}`
+      : '';
+    const barWidth = Math.max(1, Math.round((row.barWidth || 24) * PACE_BAR_SCALE));
     push(
       `  ${A.gray}${row.label.padEnd(12)}${A.reset}  `,
-      bar(row.usedPct, color, row.barWidth || 24),
+      bar(row.usedPct, color, barWidth),
       `  ${color}${A.bold}${String(row.usedPct).padStart(3)}%${A.reset}`,
-      `  ${A.dim}${A.gray}cycle ${String(row.elapsedPct).padStart(3)}% · ${A.reset}${color}${label}${A.reset}`
+      `  ${A.dim}${A.gray}cycle ${String(row.elapsedPct).padStart(3)}% - ${A.reset}${color}${deltaLabel}${A.reset}${resetText}${staleText}`
     );
   }
 }
@@ -381,20 +470,11 @@ function renderDashboard(data, updatedAt, visiblePlugins, service) {
   const push = (...args) => lines.push(args.join(''));
 
   push('');
-  const dashTitle = NO_MODELS ? 'Usage Dashboard Compact' : 'Usage Dashboard Full';
-  push(`  ${A.bold}${A.white}${dashTitle}${A.reset}   ${A.dim}${A.gray}updated: ${updatedAt || 'pending'}${A.reset}`);
+  push(`  ${A.bold}${A.white}Usage Dashboard${A.reset}   ${A.dim}${A.gray}updated: ${updatedAt || 'pending'}${A.reset}`);
   if (service) {
     push(`  ${A.dim}${A.gray}service filter: ${service}${A.reset}`);
   }
   push('');
-
-  for (const plugin of visiblePlugins) {
-    const pluginLines = plugin.render(normalized[plugin.id], {
-      noModels: NO_MODELS,
-      helpers,
-    });
-    lines.push(...pluginLines);
-  }
 
   const paceRows = buildPacePreviewRows(normalized, visiblePlugins);
   if (paceRows.length > 0) {
@@ -545,6 +625,3 @@ export async function runDashboard() {
   }
 }
 
-if (isDashboardPrimaryEntry()) {
-  await runDashboard();
-}
