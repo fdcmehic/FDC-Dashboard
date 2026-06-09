@@ -1,6 +1,7 @@
-// Generates a simple bar-chart tray icon (gadget/assets/icon.png) with no image
-// dependencies — a hand-rolled PNG encoder (zlib + CRC32). Re-run with:
-//   node assets/make-icon.cjs
+// Generates the bar-chart tray/app icons with no image dependencies — a
+// hand-rolled PNG encoder (zlib + CRC32). Writes a 32px tray icon and a 256px
+// app icon (electron-builder needs >=256 for the Windows .ico).
+// Re-run with:  node assets/make-icon.cjs
 const fs = require('fs');
 const path = require('path');
 const zlib = require('zlib');
@@ -43,30 +44,32 @@ function encodePng(w, h, rgba) {
   return Buffer.concat([sig, chunk('IHDR', ihdr), chunk('IDAT', idat), chunk('IEND', Buffer.alloc(0))]);
 }
 
-const S = 32;
-const rgba = Buffer.alloc(S * S * 4, 0);
-
-function set(x, y, r, g, b, a) {
-  if (x < 0 || y < 0 || x >= S || y >= S) return;
-  const i = (y * S + x) * 4;
-  rgba[i] = r;
-  rgba[i + 1] = g;
-  rgba[i + 2] = b;
-  rgba[i + 3] = a;
+// Three ascending bars (a mini Pace Preview) in FDCDash purple, drawn from
+// 32px reference coordinates and scaled to any size S.
+function drawIcon(S) {
+  const rgba = Buffer.alloc(S * S * 4, 0);
+  const set = (x, y, r, g, b, a) => {
+    if (x < 0 || y < 0 || x >= S || y >= S) return;
+    const i = (y * S + x) * 4;
+    rgba[i] = r;
+    rgba[i + 1] = g;
+    rgba[i + 2] = b;
+    rgba[i + 3] = a;
+  };
+  const rect = (x0, y0, x1, y1, r, g, b) => {
+    for (let y = y0; y < y1; y++) for (let x = x0; x < x1; x++) set(x, y, r, g, b, 255);
+  };
+  const f = (v) => Math.round((v / 32) * S); // scale 32-based coords to S
+  const P = [175, 135, 255]; // ~ANSI 256 #135 / #af87ff
+  rect(f(6), f(18), f(11), f(27), P[0], P[1], P[2]);
+  rect(f(13), f(12), f(18), f(27), P[0], P[1], P[2]);
+  rect(f(20), f(6), f(25), f(27), P[0], P[1], P[2]);
+  rect(f(5), f(27), f(26), f(29), 158, 158, 170); // baseline
+  return encodePng(S, S, rgba);
 }
 
-function rect(x0, y0, x1, y1, r, g, b) {
-  for (let y = y0; y < y1; y++) for (let x = x0; x < x1; x++) set(x, y, r, g, b, 255);
+for (const [name, size] of [['icon.png', 32], ['icon-256.png', 256]]) {
+  const out = path.join(__dirname, name);
+  fs.writeFileSync(out, drawIcon(size));
+  console.log('wrote', out, `(${size}x${size})`);
 }
-
-// Three ascending bars (a mini Pace Preview) in FDCDash purple.
-const P = [175, 135, 255]; // ~ANSI 256 #135 / #af87ff
-rect(6, 18, 11, 27, P[0], P[1], P[2]);
-rect(13, 12, 18, 27, P[0], P[1], P[2]);
-rect(20, 6, 25, 27, P[0], P[1], P[2]);
-// baseline
-rect(5, 27, 26, 29, 158, 158, 170);
-
-const out = path.join(__dirname, 'icon.png');
-fs.writeFileSync(out, encodePng(S, S, rgba));
-console.log('wrote', out);

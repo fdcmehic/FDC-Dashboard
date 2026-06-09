@@ -8,3 +8,4 @@ docs/archive/
 subscriptions.json
 docs/implementation-log.md
 gadget/preview.png
+gadget/dist/

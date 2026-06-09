@@ -1,12 +1,12 @@
-// Renderer: pulls Pace Preview rows from main and draws them. A direct port of
-// dashboard.js renderPaceRows() to HTML, with the same color semantics.
+// Renderer: reads Pace Preview rows from the shared cache (via main) and draws
+// them. A direct port of dashboard.js renderPaceRows() to HTML. The gadget is a
+// viewer — it never scrapes; it reloads from ~/.fdcdash/cache.json.
 
 const COLORS = {
   green: '#87d787',
   orange: '#ffaf5f',
   red: '#ff5f5f',
 };
-const STALE_MS = 5 * 60 * 1000;
 
 // Mirror of paceColor() in dashboard.js — color by usage-vs-cycle delta.
 function paceColor(delta) {
@@ -20,11 +20,10 @@ const updatedEl = document.getElementById('updated');
 const statusEl = document.getElementById('status');
 const refreshBtn = document.getElementById('refresh');
 
-let busy = false;
 let cacheWrittenAt = null;
 let updatedAtStr = null;
 
-// "updated <time> · <N>min ago" — the age ticks live between fetches.
+// "updated <time> · <N>min ago" — the age ticks live between reloads.
 function agoStr(ms) {
   if (ms == null || !Number.isFinite(ms) || ms < 0) return '';
   const m = Math.floor(ms / 60000);
@@ -74,7 +73,7 @@ function renderRow(row) {
   top.appendChild(pace);
   wrap.appendChild(top);
 
-  // Caption under the bar: used% · reset · cycle% (no inline labels)
+  // Line 2: caption under the bar — used% · reset · cycle%
   const meta = el('div', 'row-meta');
   let text = `${row.usedPct}%`;
   if (row.resetText) text += ` · ${row.resetText}`;
@@ -110,7 +109,7 @@ function render(payload) {
   const all = payload.rows || [];
   const hasRows = all.some((r) => !r.spacer && !r.summarySpacer);
   if (!hasRows) {
-    rowsEl.appendChild(el('div', 'empty', 'No data yet — click Refresh'));
+    rowsEl.appendChild(el('div', 'empty', 'No data yet — run  fdcdash'));
     syncHeight();
     return;
   }
@@ -126,13 +125,8 @@ function render(payload) {
     }
     rowsEl.appendChild(renderRow(row));
   }
-  console.log('rendered ' + all.filter((r) => !r.spacer && !r.summarySpacer).length + ' rows');
   syncHeight();
 }
-
-window.addEventListener('error', (e) => {
-  console.log('app error: ' + e.message + ' @' + e.filename + ':' + e.lineno);
-});
 
 // Report the rendered height so main can size the window snugly.
 function syncHeight() {
@@ -143,45 +137,25 @@ function syncHeight() {
   });
 }
 
-async function load() {
+// Reload from the shared cache (no scrape).
+async function reload() {
   try {
     const p = await window.gadget.getRows();
     render(p);
-    if (p.hasPlugins && (p.ageMs == null || p.ageMs > STALE_MS)) refresh();
-  } catch (e) {
-    render({ error: String(e) });
-  }
-}
-
-async function refresh() {
-  if (busy) return;
-  busy = true;
-  statusEl.textContent = 'Refreshing…';
-  refreshBtn.disabled = true;
-  try {
-    const r = await window.gadget.refresh();
-    if (r && r.error) {
-      statusEl.textContent = r.error;
-    } else {
-      render(r);
-      statusEl.textContent = '';
-    }
+    statusEl.textContent = '';
   } catch (e) {
     statusEl.textContent = String(e);
-  } finally {
-    busy = false;
-    refreshBtn.disabled = false;
   }
 }
 
-refreshBtn.addEventListener('click', refresh);
+refreshBtn.addEventListener('click', reload);
 window.addEventListener('keydown', (e) => {
   if (e.key === 'Escape') window.gadget.hide();
 });
-window.gadget.onShown(load);
-window.gadget.onDoRefresh(refresh);
-load();
+window.gadget.onShown(reload);
+window.gadget.onDoReload(reload);
+reload();
 
-// Keep the "… ago" label live, and auto-refresh the data every 5 minutes.
+// Keep the "… ago" label live, and reload from the cache every 5 minutes.
 setInterval(renderUpdated, 30000);
-setInterval(refresh, 5 * 60 * 1000);
+setInterval(reload, 5 * 60 * 1000);
