@@ -1,0 +1,144 @@
+* { box-sizing: border-box; }
+
+html, body {
+  margin: 0;
+  padding: 0;
+  background: transparent;
+  -webkit-user-select: none;
+  user-select: none;
+  cursor: default;
+}
+
+#panel {
+  margin: 8px;
+  background: #15151c;
+  border: 1px solid #2a2a36;
+  border-radius: 12px;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45);
+  padding: 12px 12px 10px;
+  font-family: "Cascadia Code", "Consolas", "Segoe UI", monospace;
+  color: #e8e8ee;
+}
+
+header {
+  display: flex;
+  align-items: center;
+  margin-bottom: 10px;
+}
+
+.updated {
+  font-size: 10px;
+  color: #8a8f99;
+  white-space: nowrap;
+}
+
+.status {
+  font-size: 10px;
+  color: #8a8f99;
+  margin-left: auto;
+  margin-right: 8px;
+  text-align: right;
+}
+
+.btn-icon {
+  flex: 0 0 auto;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 22px;
+  padding: 0;
+  background: #23232e;
+  color: #d8d8e0;
+  border: 1px solid #33333f;
+  border-radius: 6px;
+  font-size: 13px;
+  line-height: 1;
+  font-family: inherit;
+  cursor: pointer;
+}
+
+.btn-icon:hover { background: #2c2c38; }
+.btn-icon:disabled { opacity: 0.5; cursor: default; }
+
+.rows {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+
+.row {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.row-top {
+  display: grid;
+  grid-template-columns: 66px 1fr 54px;
+  column-gap: 8px;
+  align-items: center;
+}
+
+.row-label {
+  font-size: 11px;
+  color: #aab0ba;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.bar {
+  height: 14px;
+  background: #262630;
+  border-radius: 5px;
+  overflow: hidden;
+}
+
+.bar-fill {
+  height: 100%;
+  border-radius: 5px;
+  transition: width 0.25s ease;
+}
+
+.row-pace {
+  text-align: right;
+  font-size: 15px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.row-meta {
+  font-size: 10px;
+  color: #7e838d;
+  padding-left: 74px;
+  margin-top: 2px;
+  white-space: nowrap;
+}
+
+.pill-stale {
+  margin-left: 6px;
+  color: #ffd75f;
+  font-weight: 600;
+}
+
+.divider {
+  height: 1px;
+  background: #2a2a36;
+  margin: 6px 0 2px;
+}
+
+.spacer { height: 12px; }
+
+.row.overall .row-label {
+  color: #d8d8e0;
+  font-weight: 700;
+}
+
+.empty {
+  font-size: 11px;
+  color: #8a8f99;
+  padding: 12px 2px;
+  text-align: center;
+}
+

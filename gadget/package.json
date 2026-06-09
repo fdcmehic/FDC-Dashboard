@@ -1,0 +1,14 @@
+{
+  "name": "fdcdash-gadget",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Windows tray gadget for FDCDash — renders the Pace Preview from the shared ~/.fdcdash/cache.json",
+  "main": "main.js",
+  "scripts": {
+    "start": "electron .",
+    "make-icon": "node assets/make-icon.cjs"
+  },
+  "devDependencies": {
+    "electron": "^33.0.0"
+  }
+}
