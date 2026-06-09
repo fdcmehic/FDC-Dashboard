@@ -2,9 +2,9 @@
 //
 // Lives in the Windows notification area. Clicking the tray icon pops up a
 // compact panel anchored bottom-right that renders the same Pace Preview as the
-// terminal dashboard, sourced from ~/.fdcdash/cache.json. A Refresh reuses the
-// shared scrape engine (lib/engine.js) and writes back to the same cache, so the
-// CLI and the gadget stay in sync.
+// terminal dashboard, read from ~/.fdcdash/cache.json. It is a lightweight
+// VIEWER: it never scrapes — `fdcdash --watch` (or `fdcdash`) keeps the cache
+// fresh and the gadget reloads from it (auto every 5 min + on open + on demand).
 //
 // The engine is ESM; this file is CJS and loads it via dynamic import().
 
@@ -13,9 +13,11 @@ const path = require('path');
 const fs = require('fs');
 const { pathToFileURL } = require('url');
 
-const ENGINE_URL = pathToFileURL(path.join(__dirname, '..', 'lib', 'engine.js')).href;
+// Shared engine + plugins live in lib/ and plugins/. In a packaged build they
+// ship as extraResources (process.resourcesPath); in dev they are one dir up.
+const ENGINE_BASE = app.isPackaged ? process.resourcesPath : path.join(__dirname, '..');
+const ENGINE_URL = pathToFileURL(path.join(ENGINE_BASE, 'lib', 'engine.js')).href;
 const ICON_PATH = path.join(__dirname, 'assets', 'icon.png');
-const STALE_MS = 10 * 60 * 1000; // refresh-on-open if the cache is older than this
 const MARGIN = 8;
 
 let enginePromise = null;
@@ -34,10 +36,7 @@ async function getPlugins() {
     pluginsPromise = e
       .loadActivePlugins()
       .then((r) => r.plugins)
-      .catch((err) => {
-        console.error('[gadget] loadActivePlugins failed:', err);
-        return [];
-      });
+      .catch(() => []);
   }
   return pluginsPromise;
 }
@@ -50,6 +49,7 @@ function cacheAgeMs(e) {
   }
 }
 
+// Read the shared cache and turn it into Pace Preview rows. No scraping.
 async function buildPayload() {
   const e = await getEngine();
   const plugins = await getPlugins();
@@ -61,15 +61,6 @@ async function buildPayload() {
     hasPlugins: plugins.length > 0,
     ageMs: cacheAgeMs(e),
   };
-}
-
-async function doRefresh() {
-  const e = await getEngine();
-  const plugins = await getPlugins();
-  if (!plugins.length) return buildPayload();
-  const data = await e.scrapeAllData(plugins);
-  const rows = e.buildPacePreviewRows(e.normalizeData(data), plugins);
-  return { rows, updatedAt: data.updatedAt || null, hasPlugins: true, ageMs: 0 };
 }
 
 function createWindow() {
@@ -93,13 +84,6 @@ function createWindow() {
     },
   });
   win.setAlwaysOnTop(true, 'screen-saver');
-  // Forward renderer console + crashes to the main log (handy while developing).
-  win.webContents.on('console-message', (_e, _level, message) => {
-    console.log(`[renderer] ${message}`);
-  });
-  win.webContents.on('render-process-gone', (_e, details) => {
-    console.error('[renderer] gone:', details.reason);
-  });
   win.loadFile(path.join(__dirname, 'renderer', 'index.html'));
   win.on('blur', () => {
     if (win && !win.webContents.isDevToolsOpened()) win.hide();
@@ -136,7 +120,7 @@ function showContextMenu() {
       label: 'Refresh now',
       click: () => {
         if (!win.isVisible()) showWindow();
-        win.webContents.send('do-refresh');
+        win.webContents.send('do-reload');
       },
     },
     { type: 'separator' },
@@ -156,14 +140,6 @@ ipcMain.handle('get-rows', async () => {
     return await buildPayload();
   } catch (err) {
     return { error: err.message, rows: [], hasPlugins: false };
-  }
-});
-
-ipcMain.handle('refresh', async () => {
-  try {
-    return await doRefresh();
-  } catch (err) {
-    return { error: err.message };
   }
 });
 
@@ -193,29 +169,19 @@ if (!app.requestSingleInstanceLock()) {
     tray.setToolTip('FDCDash — AI usage');
     tray.on('click', toggleWindow);
     tray.on('right-click', showContextMenu);
-    console.log('[gadget] tray ready');
 
-    // Startup self-test: exercises the ESM engine import + plugin load + cache
-    // read from inside Electron's main process and logs the outcome.
-    buildPayload()
-      .then((p) =>
-        console.log(
-          `[gadget] payload ok — ${p.rows.length} rows, hasPlugins=${p.hasPlugins}, updatedAt=${p.updatedAt}`
-        )
-      )
-      .catch((err) => console.error('[gadget] payload FAILED:', err));
-
-    // Dev-only: capture the rendered popup to a PNG (off unless GADGET_CAPTURE set).
-    if (process.env.GADGET_CAPTURE) {
-      setTimeout(async () => {
-        try {
-          const img = await win.webContents.capturePage();
-          fs.writeFileSync(process.env.GADGET_CAPTURE, img.toPNG());
-          console.log('[gadget] captured ->', process.env.GADGET_CAPTURE);
-        } catch (err) {
-          console.error('[gadget] capture failed:', err);
+    // On first run of an installed build, enable launch-at-login (once). The
+    // user can change it later from the tray menu; we don't override that.
+    if (app.isPackaged) {
+      try {
+        const flag = path.join(app.getPath('userData'), '.autostart-initialized');
+        if (!fs.existsSync(flag)) {
+          app.setLoginItemSettings({ openAtLogin: true });
+          fs.writeFileSync(flag, '1');
         }
-      }, 2500);
+      } catch {
+        // best-effort
+      }
     }
   });
 
