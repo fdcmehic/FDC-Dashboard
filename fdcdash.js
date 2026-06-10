@@ -9,10 +9,11 @@ import { readSubscriptionIds } from './lib/subscriptions.js';
 import { runAdd } from './add.js';
 import { runRemove } from './remove.js';
 import { runLoginForActiveSubscription } from './lib/login-flow.js';
+import { runInterval } from './interval.js';
 import { runDashboard } from './dashboard.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
-const SUBCOMMANDS = new Set(['supported', 'list', 'add', 'remove', 'login']);
+const SUBCOMMANDS = new Set(['supported', 'list', 'add', 'remove', 'login', 'interval']);
 
 const args = process.argv.slice(2);
 const first = args[0];
@@ -20,7 +21,7 @@ const first = args[0];
 if (first && !first.startsWith('-')) {
   if (!SUBCOMMANDS.has(first)) {
     console.error(`Unknown command: ${first}`);
-    console.error('Try: fdcdash supported | list | add | remove <id> | login <id>');
+    console.error('Try: fdcdash supported | list | add | remove <id> | login <id> | interval <dur>');
     process.exit(1);
   }
 
@@ -52,6 +53,8 @@ if (first && !first.startsWith('-')) {
       await runRemove(args[1]);
     } else if (first === 'login') {
       await runLoginForActiveSubscription(__dirname, args[1], { complete: args.includes('--complete') });
+    } else if (first === 'interval') {
+      await runInterval(args[1]);
     }
   } catch (err) {
     console.error(err.message || String(err));

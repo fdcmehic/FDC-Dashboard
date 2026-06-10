@@ -17,6 +17,7 @@ import path from 'path';
 import readline from 'readline';
 import { fileURLToPath, pathToFileURL } from 'url';
 import { SUBSCRIPTIONS_FILE } from './lib/subscriptions.js';
+import { readRefreshIntervalMs } from './lib/config.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const CACHE_FILE = path.join(os.homedir(), '.fdcdash', 'cache.json');
@@ -24,7 +25,7 @@ const CACHE_FILE = path.join(os.homedir(), '.fdcdash', 'cache.json');
 const WATCH = process.argv.includes('--watch');
 const CACHED_ONLY = process.argv.includes('--cached');
 const SMOKE_ONCE = process.argv.includes('--smoke-once');
-const WATCH_INTERVAL_MS = 10 * 60 * 1000; // 10 minutes
+const WATCH_INTERVAL_MS = readRefreshIntervalMs(); // user-configurable via `fdcdash interval`
 const PACE_BAR_SCALE = 0.7;
 
 // ─── ANSI helpers ─────────────────────────────────────────────────────────────
@@ -458,6 +459,12 @@ function stopCountdown() {
   if (countdownTimer) { clearInterval(countdownTimer); countdownTimer = null; }
 }
 
+/** In-place "Refreshing…" on the status line (same cursor trick as startCountdown), no screen clear. */
+function showRefreshing() {
+  const line = `  ${A.dim}${A.gray}⟳ Refreshing…${A.reset}`;
+  process.stdout.write(`\x1b[2A\x1b[2K\r${line}\x1b[2B\r`);
+}
+
 function clearTerminal() {
   console.clear();
   process.stdout.write('\x1b[H\x1b[2J\x1b[3J');
@@ -493,7 +500,8 @@ function renderDashboard(data, updatedAt, visiblePlugins, service) {
   process.stdout.write(lines.join('\n') + '\n');
 }
 
-async function scrapeAll(visiblePlugins, service) {
+async function scrapeAll(visiblePlugins, service, options = {}) {
+  const quiet = options.quiet;
   const cached = readCache();
   const data = normalizeData(cached || emptyDashboardData());
   const frames = spinnerFrames();
@@ -502,7 +510,8 @@ async function scrapeAll(visiblePlugins, service) {
   const cachedLabel = cached?.updatedAt ? `  ${A.dim}${A.gray}cached: ${cached.updatedAt}${A.reset}` : '';
   let fi = 0;
 
-  const spinner = setInterval(() => {
+  // Quiet mode keeps the previous dashboard on screen during an in-place refresh.
+  const spinner = quiet ? null : setInterval(() => {
     process.stdout.write(`\r  ${A.gray}${frames[fi++ % frames.length]} Scraping${targetLabel}...${A.reset}${cachedLabel}  `);
   }, 80);
 
@@ -515,8 +524,10 @@ async function scrapeAll(visiblePlugins, service) {
     visiblePlugins.map(plugin => plugin.scrape())
   );
 
-  clearInterval(spinner);
-  process.stdout.write('\r' + ' '.repeat(30) + '\r');
+  if (spinner) {
+    clearInterval(spinner);
+    process.stdout.write('\r' + ' '.repeat(30) + '\r');
+  }
 
   for (const [index, plugin] of visiblePlugins.entries()) {
     const result = results[index];
@@ -554,8 +565,8 @@ async function interactive(visiblePlugins, service) {
 
   setInterval(async () => {
     stopCountdown();
-    clearTerminal();
-    data = await scrapeAll(visiblePlugins, service);
+    showRefreshing();
+    data = await scrapeAll(visiblePlugins, service, { quiet: true });
     nextRefreshAt = Date.now() + WATCH_INTERVAL_MS;
     renderDashboard(data, data.updatedAt, visiblePlugins, service);
     startCountdown();
@@ -570,8 +581,8 @@ async function interactive(visiblePlugins, service) {
     }
     if (key.name === 'r') {
       stopCountdown();
-      clearTerminal();
-      data = await scrapeAll(visiblePlugins, service);
+      showRefreshing();
+      data = await scrapeAll(visiblePlugins, service, { quiet: true });
       nextRefreshAt = Date.now() + WATCH_INTERVAL_MS;
       renderDashboard(data, data.updatedAt, visiblePlugins, service);
       startCountdown();
@@ -580,10 +591,13 @@ async function interactive(visiblePlugins, service) {
 }
 
 async function watchMode(visiblePlugins, service) {
+  let first = true;
   const run = async () => {
     stopCountdown();
-    clearTerminal();
-    const data = await scrapeAll(visiblePlugins, service);
+    if (first) clearTerminal();
+    else showRefreshing();
+    const data = await scrapeAll(visiblePlugins, service, { quiet: !first });
+    first = false;
     nextRefreshAt = Date.now() + WATCH_INTERVAL_MS;
     renderDashboard(data, data.updatedAt, visiblePlugins, service);
     startCountdown();
